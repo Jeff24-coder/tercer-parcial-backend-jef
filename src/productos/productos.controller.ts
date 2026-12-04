@@ -16,10 +16,15 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { Query } from '@nestjs/common';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../common/decorators/current-user.decorator';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
+import { Rol } from '../common/enums/rol.enum';
 import { CreateProductoDto } from './dto/create-producto.dto';
 import { UpdateProductoDto } from './dto/update-producto.dto';
+import { ProductosQueryDto } from './dto/productos-query.dto';
 import { ProductosService } from './productos.service';
 
 @ApiTags('Productos')
@@ -86,5 +91,20 @@ export class ProductosController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.productosService.remove(id, user);
+  }
+
+  @Get('mis-productos')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Rol.USER, Rol.ADMIN)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Listar los productos del usuario autenticado' })
+  @ApiResponse({ status: 200, description: 'Lista de productos del usuario' })
+  @ApiResponse({ status: 401, description: 'No autenticado' })
+  @ApiResponse({ status: 403, description: 'Sin permisos para ver los productos' })
+  misProductos(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ProductosQueryDto,
+  ) {
+    return this.productosService.findByUsuario(user.id, query.pagina, query.limite);
   }
 }

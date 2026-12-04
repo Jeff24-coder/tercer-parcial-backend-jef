@@ -59,6 +59,18 @@ export class ProductosService {
     return producto;
   }
 
+  async findByUsuario(usuarioId: number, pagina: number = 1, limite: number = 10): Promise<{ productos: Producto[], total: number }> {
+    const [productos, total] = await this.productoRepository.findAndCount({
+      where: { usuario: { id: usuarioId } },
+      relations: { categoria: true },
+      skip: (pagina - 1) * limite,
+      take: limite,
+      order: { createdAt: 'DESC' },
+    });
+
+    return { productos, total };
+  }
+
   async update(
     id: number,
     updateProductoDto: UpdateProductoDto,
